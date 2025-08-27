@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Product",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The product name"
+    },
+    "price": {
+      "type": "number",
+      "description": "The product price"
+    },
+    "quantity": {
+      "type": "integer",
+      "description": "The product quantity in stock"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "inactive", "discontinued", "upcoming"],
+      "description": "The product status"
+    },
+    "category": {
+      "type": "string",
+      "enum": ["electronics", "clothing", "books", "food", "toys"],
+      "description": "The product category"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the product was created"
+    },
+    "expiration_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Product expiration date"
+    },
+    "is_featured": {
+      "type": "boolean",
+      "description": "Whether the product is featured"
+    }
+  },
+  "required": ["name", "price", "status", "category"]
+}

@@ -1,0 +1,80 @@
+// Filter DSL Grammar
+
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+COMMENT = _{ "//" ~ (!"\n" ~ ANY)* ~ "\n" | "/*" ~ (!"*/" ~ ANY)* ~ "*/" }
+
+// Logical operators
+AND = { "AND" | "and" | "&&" }
+OR = { "OR" | "or" | "||" }
+NOT = { "NOT" | "not" | "!" }
+BETWEEN = { "BETWEEN" | "between" }
+IN = { "IN" | "in" }
+
+// Operators for different types
+// String operators
+CONTAINS = { "CONTAINS" | "contains" }
+STARTS_WITH = { "STARTS_WITH" | "starts_with" }
+ENDS_WITH = { "ENDS_WITH" | "ends_with" }
+
+// Number operators
+EQUALS = { "=" | "==" }
+NOT_EQUALS = { "!=" | "<>" }
+GREATER_THAN = { ">" }
+LESS_THAN = { "<" }
+GREATER_EQUALS = { ">=" }
+LESS_EQUALS = { "<=" }
+
+// Date/Time operators
+BEFORE = { "BEFORE" | "before" }
+AFTER = { "AFTER" | "after" }
+
+// Identifiers (metadata fields)
+identifier = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
+
+// Literal values
+string_literal = ${ "\"" ~ inner_string ~ "\"" }
+inner_string = @{ (!("\"" | "\\") ~ ANY)* ~ (("\\" ~ ANY) ~ (!("\"" | "\\") ~ ANY)*)* }
+
+number = @{ integer ~ ("." ~ ASCII_DIGIT+)? ~ (^"e" ~ ("+" | "-")? ~ ASCII_DIGIT+)? }
+integer = { ("+" | "-")? ~ ASCII_DIGIT+ }
+
+date = @{ ASCII_DIGIT{4} ~ "-" ~ ASCII_DIGIT{2} ~ "-" ~ ASCII_DIGIT{2} }
+time = @{ ASCII_DIGIT{2} ~ ":" ~ ASCII_DIGIT{2} ~ (":" ~ ASCII_DIGIT{2})? }
+datetime = @{ date ~ ("T" | " ") ~ time }
+
+// Boolean
+boolean = { "true" | "false" | "TRUE" | "FALSE" }
+
+// Enum value - like string literals but used for enum types
+// Must start with a letter or underscore to avoid conflicts with numbers
+enum_value = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
+
+// Value can be a string, number, date, boolean, or enum value
+// Note: Order matters - more specific rules should come first
+value = _{ string_literal | datetime | date | number | boolean | enum_value }
+
+// Parentheses for grouping
+open_paren = { "(" }
+close_paren = { ")" }
+
+// List for IN operator
+value_list = { open_paren ~ value ~ ("," ~ value)* ~ close_paren }
+
+// Basic condition
+condition = {
+    identifier ~ (
+        (GREATER_EQUALS | LESS_EQUALS | EQUALS | NOT_EQUALS | GREATER_THAN | LESS_THAN) ~ value |
+        (CONTAINS | STARTS_WITH | ENDS_WITH) ~ string_literal |
+        (BEFORE | AFTER) ~ (date | datetime) |
+        BETWEEN ~ value ~ AND ~ value |
+        IN ~ value_list
+    )
+}
+
+// Logical expressions with precedence
+expression = { term ~ (OR ~ term)* }
+term = { factor ~ (AND ~ factor)* }
+factor = { NOT? ~ (condition | open_paren ~ expression ~ close_paren) }
+
+// Entry point for the parser
+filter_query = _{ SOI ~ expression ~ EOI }
